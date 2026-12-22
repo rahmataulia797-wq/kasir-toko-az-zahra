@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kasir POS — Toko Az Zahra</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: { extend: {
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
+    } },
+  };
+  try {
+    var _t = localStorage.getItem('azzahra_theme_v1') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    if (_t === 'dark') document.documentElement.classList.add('dark');
+  } catch (e) {}
+</script>
+<style>
+  html { scroll-behavior: smooth; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+  /* Struk thermal */
+  .rcpt { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; color: #0f172a; background: #fff; box-sizing: border-box; padding: 5mm 4mm; line-height: 1.5; }
+  .rcpt-58 { width: 58mm; font-size: 9px; }
+  .rcpt-80 { width: 80mm; font-size: 11px; }
+  .rcpt .c { text-align: center; }
+  .rcpt .r { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .rcpt .r > span:last-child { white-space: nowrap; text-align: right; }
+  .rcpt .dash { border-top: 1px dashed #475569; margin: 6px 0; }
+  .rcpt .brand { font-size: 1.7em; font-weight: 800; letter-spacing: 0.06em; }
+  .rcpt .bold { font-weight: 700; }
+  .rcpt .big { font-size: 1.28em; font-weight: 800; }
+  .rcpt .small { font-size: 0.92em; }
+  .rcpt .tiny { font-size: 0.78em; margin-top: 4px; opacity: .75; }
+  .rcpt .rc-item { margin: 4px 0; }
+  .rcpt .rc-item > div:first-child { font-weight: 600; word-break: break-word; }
+  #receipt-preview .rcpt { box-shadow: 0 12px 30px rgba(15, 23, 42, .22); border-radius: 4px; margin: 0 auto; }
+  #print-area { display: none; }
+  @media print {
+    html, body { background: #fff !important; }
+    body > *:not(#print-area) { display: none !important; }
+    #print-area { display: block !important; }
+    #print-area .rcpt { box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; }
+  }
+</style>
+<style id="page-style"></style>
+</head>
+<body class="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500/20">
+
+  <!-- ================= HEADER ================= -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-950/85 backdrop-blur-lg">
+    <div class="max-w-7xl mx-auto px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white grid place-items-center text-xl shadow-lg shadow-emerald-500/25 shrink-0">🛒</div>
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate">Toko Az Zahra</h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Kasir &amp; Manajemen Inventaris</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Tersimpan di perangkat
+          </span>
+          <button id="theme-toggle" type="button" title="Ganti tema terang / gelap" class="w-10 h-10 grid place-items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition active:scale-95">
+            <span class="dark:hidden text-lg leading-none">🌙</span>
+            <span class="hidden dark:inline text-lg leading-none">☀️</span>
+          </button>
+        </div>
+      </div>
+      <div class="mt-3 flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900">
+        <button type="button" data-tab="pos" class="tab-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">🛒 Kasir POS</button>
+        <button type="button" data-tab="manage" class="tab-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">📦 Kelola Barang</button>
+        <button type="button" data-tab="history" class="tab-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">📊 Riwayat</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN ================= -->
+  <main class="max-w-7xl mx-auto px-4 py-5 pb-28 lg:pb-8">
+
+    <!-- ===== TAB: KASIR POS ===== -->
+    <section id="tab-pos" class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_370px] items-start">
+      <div class="min-w-0">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Katalog Produk</h2>
+            <p id="catalog-count" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5"></p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="pos-search" type="search" autocomplete="off" placeholder="Cari barang, kategori, satuan..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition">
+          </div>
+        </div>
+        <div id="pos-cats" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-4 -mx-1 px-1"></div>
+        <div id="catalog-grid" class="grid grid-flow-dense grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      </div>
+      <aside class="hidden lg:block">
+        <div class="sticky top-32">
+          <div id="cart-desktop" class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl shadow-slate-900/5 dark:shadow-black/20 overflow-hidden"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ===== TAB: KELOLA BARANG ===== -->
+    <section id="tab-manage" class="hidden space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Kelola Barang</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Tambah, ubah, cari, dan hapus data barang toko.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-action="add-product" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-lg shadow-emerald-600/25 transition active:scale-[.98]"><span class="text-base leading-none">＋</span> Tambah Barang</button>
+          <button type="button" data-action="fill-sample" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition active:scale-[.98]">✨ Isi Harga Contoh</button>
+          <button type="button" data-action="import-csv" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition active:scale-[.98]">📥 Import CSV</button>
+          <button type="button" data-action="export-csv" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition active:scale-[.98]">📤 Export CSV</button>
+          <button type="button" data-action="reset-data" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition active:scale-[.98]">♻️ Reset Data</button>
+        </div>
+      </div>
+
+      <div id="manage-stats" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+      <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl shadow-slate-900/5 dark:shadow-black/20 overflow-hidden">
+        <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div class="relative w-full sm:max-w-xs">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="manage-search" type="search" autocomplete="off" placeholder="Cari barang..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition">
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="manage-category" class="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">Kategori</label>
+            <select id="manage-category" class="w-full sm:w-44 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"></select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm min-w-[520px]">
+            <thead class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr>
+                <th class="px-4 py-3 font-semibold w-12">No</th>
+                <th class="px-4 py-3 font-semibold">Nama Barang</th>
+                <th class="px-4 py-3 font-semibold hidden md:table-cell">Kategori</th>
+                <th class="px-4 py-3 font-semibold hidden lg:table-cell">Satuan</th>
+                <th class="px-4 py-3 font-semibold hidden sm:table-cell text-right">Harga Beli</th>
+                <th class="px-4 py-3 font-semibold text-right">Harga Jual</th>
+                <th class="px-4 py-3 font-semibold hidden lg:table-cell text-right">Untung</th>
+                <th class="px-4 py-3 font-semibold text-right">Stok</th>
+                <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="manage-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400" id="manage-count"></div>
+      </div>
+      <input type="file" id="csv-file" accept=".csv,text/csv" class="hidden">
+    </section>
+
+    <!-- ===== TAB: RIWAYAT ===== -->
+    <section id="tab-history" class="hidden space-y-5">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Riwayat &amp; Laporan</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Semua transaksi yang tercatat di perangkat ini.</p>
+      </div>
+      <div id="history-kpi" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+      <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl shadow-slate-900/5 dark:shadow-black/20 overflow-hidden">
+        <div class="px-4 sm:px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <h3 class="font-bold">Daftar Transaksi</h3>
+          <span id="history-count" class="text-xs text-slate-500 dark:text-slate-400"></span>
+        </div>
+        <div id="history-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== MOBILE CART BAR ===== -->
+  <div id="mobile-cart-bar" data-action="open-drawer" class="hidden lg:hidden fixed bottom-4 left-4 right-4 z-30 cursor-pointer">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-emerald-600 text-white pl-4 pr-2 py-2.5 shadow-2xl shadow-emerald-600/40 active:scale-[.99] transition">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-9 h-9 rounded-xl bg-white/15 grid place-items-center text-lg shrink-0">🧺</span>
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium text-emerald-100 leading-none" data-role="bar-count">0 item</p>
+          <p class="font-mono font-extrabold text-base leading-tight mt-0.5 truncate" data-role="bar-total">Rp 0</p>
+        </div>
+      </div>
+      <span class="shrink-0 inline-flex items-center gap-1.5 bg-white text-emerald-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl whitespace-nowrap">Lihat Keranjang <span>→</span></span>
+    </div>
+  </div>
+
+  <!-- ===== MOBILE CART DRAWER ===== -->
+  <div id="cart-drawer" class="hidden lg:hidden fixed inset-0 z-40">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" data-action="close-drawer"></div>
+    <div class="absolute inset-x-0 bottom-0 max-h-[90vh] overflow-y-auto rounded-t-3xl bg-white dark:bg-slate-900 shadow-2xl pb-6">
+      <div class="flex justify-center pt-3 pb-0.5"><span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></span></div>
+      <div id="cart-mobile" class="pt-1"></div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: PRODUK ===== -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-lg my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+        <h3 id="product-modal-title" class="text-lg font-bold">Tambah Barang</h3>
+        <button type="button" data-close="product-modal" title="Tutup" class="w-8 h-8 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">✕</button>
+      </div>
+      <form id="product-form" class="p-5 space-y-3.5" novalidate>
+        <input type="hidden" id="pf-id">
+        <div>
+          <label for="pf-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nama Barang</label>
+          <input id="pf-name" type="text" autocomplete="off" placeholder="Contoh: Golda" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pf-category" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Kategori</label>
+            <input id="pf-category" type="text" list="category-list" autocomplete="off" placeholder="Minuman" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition">
+            <datalist id="category-list"></datalist>
+          </div>
+          <div>
+            <label for="pf-unit" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Satuan</label>
+            <input id="pf-unit" type="text" list="unit-list" autocomplete="off" placeholder="botol" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition">
+            <datalist id="unit-list">
+              <option value="botol"></option><option value="bungkus"></option><option value="kg"></option><option value="liter"></option>
+              <option value="sachet"></option><option value="kaleng"></option><option value="kotak"></option><option value="gelas"></option>
+              <option value="cup"></option><option value="ons"></option><option value="paket"></option><option value="batang"></option><option value="pcs"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pf-buy" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Harga Beli (Rp)</label>
+            <input id="pf-buy" type="number" min="0" step="100" inputmode="numeric" placeholder="3000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition">
+          </div>
+          <div>
+            <label for="pf-sell" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Harga Jual (Rp)</label>
+            <input id="pf-sell" type="number" min="0" step="100" inputmode="numeric" placeholder="4000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition">
+          </div>
+        </div>
+        <div>
+          <label for="pf-stock" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Stok</label>
+          <input id="pf-stock" type="number" min="0" step="1" inputmode="numeric" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition">
+        </div>
+        <div id="pf-profit" class="rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" data-close="product-modal" class="flex-1 px-4 py-3 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Batal</button>
+          <button type="submit" class="flex-1 px-4 py-3 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-lg shadow-emerald-600/25 transition active:scale-[.98]">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: KONFIRMASI ===== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 grid place-items-center text-2xl mb-3">⚠️</div>
+      <h3 id="confirm-title" class="text-lg font-bold">Konfirmasi</h3>
+      <div id="confirm-message" class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed"></div>
+      <div class="flex gap-2 mt-5">
+        <button type="button" data-close="confirm-modal" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Batal</button>
+        <button type="button" id="confirm-btn" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white transition active:scale-[.98]">Ya</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: STRUK ===== -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="w-full max-w-md max-h-[92vh] flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+        <h3 class="font-bold">Struk Pembayaran</h3>
+        <button type="button" data-close="receipt-modal" title="Tutup" class="w-8 h-8 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto">
+        <div id="receipt-preview" class="rounded-2xl bg-slate-100 dark:bg-slate-800/70 p-3 sm:p-5 flex justify-center overflow-x-auto"></div>
+      </div>
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 px-5 py-4 border-t border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="Ukuran kertas struk">
+          <button type="button" data-paper="58" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-bold transition">58mm</button>
+          <button type="button" data-paper="80" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-bold transition">80mm</button>
+        </div>
+        <div class="flex gap-2 sm:ml-auto">
+          <button type="button" data-close="receipt-modal" class="px-4 py-2.5 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Tutup</button>
+          <button type="button" data-action="print" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-lg shadow-emerald-600/25 inline-flex items-center gap-1.5 transition active:scale-[.98]"><span>🖨️</span> Cetak Struk</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOASTS & PRINT AREA ===== -->
+  <div id="toast-wrap" class="fixed bottom-24 lg:bottom-6 right-4 left-4 sm:left-auto z-[70] flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+  <div id="print-area"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= CONSTANTS ================= */
+  var STORE_KEYS = { products: 'azzahra_products_v1', tx: 'azzahra_tx_v1', theme: 'azzahra_theme_v1' };
+  var CATEGORIES = ['Minuman', 'Mie Instan', 'Sembako', 'Snack'];
+  var CAT_ICON = { 'Minuman': '🥤', 'Mie Instan': '🍜', 'Sembako': '🌾', 'Snack': '🍪' };
+  var CAT_STYLE = {
+    'Minuman':    { chip: 'bg-sky-500/10 text-sky-700 dark:text-sky-300', grad: 'from-sky-50 to-white dark:from-sky-500/10 dark:to-slate-900', bar: 'bg-sky-500' },
+    'Mie Instan': { chip: 'bg-amber-500/10 text-amber-700 dark:text-amber-300', grad: 'from-amber-50 to-white dark:from-amber-500/10 dark:to-slate-900', bar: 'bg-amber-500' },
+    'Sembako':    { chip: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', grad: 'from-emerald-50 to-white dark:from-emerald-500/10 dark:to-slate-900', bar: 'bg-emerald-500' },
+    'Snack':      { chip: 'bg-rose-500/10 text-rose-700 dark:text-rose-300', grad: 'from-rose-50 to-white dark:from-rose-500/10 dark:to-slate-900', bar: 'bg-rose-500' }
+  };
+  var CAT_FALLBACK = { chip: 'bg-violet-500/10 text-violet-700 dark:text-violet-300', grad: 'from-violet-50 to-white dark:from-violet-500/10 dark:to-slate-900', bar: 'bg-violet-500' };
+  var SAMPLE = {
+    'Minuman': { beli: 3000, jual: 4000, stok: 24 },
+    'Mie Instan': { beli: 2800, jual: 3500, stok: 30 },
+    'Sembako': { beli: 10000, jual: 12000, stok: 15 },
+    'Snack': { beli: 2000, jual: 3000, stok: 25 }
+  };
+  var SAMPLE_DEFAULT = { beli: 5000, jual: 6500, stok: 10 };
+  var ICON = {
+    edit: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    trash: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>'
+  };
+  /* 89 produk awal: [nama, kategori, satuan, harga beli, harga jual, stok] */
+  var RAW_PRODUCTS = [
+    ['Golda', 'Minuman', 'botol', 3000, 4000, 24],
+    ['Air Galon', 'Minuman', 'galon', 18000, 20000, 12],
+    ['Aquaviva', 'Minuman', 'botol', 2500, 3500, 30],
+    ['Lasegar', 'Minuman', 'botol', 2800, 3800, 18],
+    ['Bearbrand', 'Minuman', 'sachet', 5500, 6500, 15],
+    ['Teh Pucuk', 'Minuman', 'botol', 3000, 4000, 36],
+    ['Susu Ultra', 'Minuman', 'kotak', 4500, 5500, 20],
+    ['Coca Cola', 'Minuman', 'botol', 4500, 5500, 14],
+    ['Fanta', 'Minuman', 'botol', 4500, 5500, 10],
+    ['Sprite', 'Minuman', 'botol', 4500, 5500, 0],
+    ['Teh Botol Sosro', 'Minuman', 'botol', 3500, 4500, 22],
+    ['Aqua 600ml', 'Minuman', 'botol', 3000, 4000, 48],
+    ['Aqua 1500ml', 'Minuman', 'botol', 5000, 6500, 16],
+    ['Pocari Sweat', 'Minuman', 'botol', 7000, 8500, 8],
+    ['Mizone', 'Minuman', 'botol', 5500, 7000, 3],
+    ['Le Minerale', 'Minuman', 'botol', 3000, 4000, 26],
+    ['Teh Kotak', 'Minuman', 'kotak', 3500, 4500, 20],
+    ['Good Day', 'Minuman', 'sachet', 2000, 2500, 40],
+    ['Kapal Api', 'Minuman', 'sachet', 1500, 2000, 50],
+    ['Floridina', 'Minuman', 'botol', 3500, 4500, 17],
+    ['You C 1000', 'Minuman', 'botol', 5000, 6000, 11],
+    ['Ichi Ocha', 'Minuman', 'botol', 3500, 4500, 19],
+    ['Ale-ale', 'Minuman', 'gelas', 1000, 1500, 35],
+    ['Teh Javana', 'Minuman', 'botol', 2500, 3500, 21],
+
+    ['Intermie', 'Mie Instan', 'bungkus', 2500, 3200, 40],
+    ['Indomie Goreng', 'Mie Instan', 'bungkus', 2800, 3500, 60],
+    ['Indomie Soto', 'Mie Instan', 'bungkus', 2700, 3300, 32],
+    ['Indomie Ayam Bawang', 'Mie Instan', 'bungkus', 2700, 3300, 36],
+    ['Indomie Kari Ayam', 'Mie Instan', 'bungkus', 2700, 3300, 4],
+    ['Mie Sedaap Goreng', 'Mie Instan', 'bungkus', 2700, 3300, 30],
+    ['Mie Sedaap Soto', 'Mie Instan', 'bungkus', 2700, 3300, 26],
+    ['Mie Sedaap Ayam Bawang', 'Mie Instan', 'bungkus', 2700, 3300, 18],
+    ['Supermi Ayam Bawang', 'Mie Instan', 'bungkus', 2500, 3000, 22],
+    ['Sukses Isi 2', 'Mie Instan', 'bungkus', 3000, 3800, 15],
+    ['Pop Mie Ayam', 'Mie Instan', 'cup', 5000, 6000, 10],
+    ['Pop Mie Baso', 'Mie Instan', 'cup', 5000, 6000, 0],
+
+    ['Gula Pasir', 'Sembako', 'kg', 15000, 17000, 14],
+    ['Beras', 'Sembako', 'kg', 12000, 14000, 25],
+    ['Minyak Goreng', 'Sembako', 'liter', 16000, 18500, 20],
+    ['Sarden ABC', 'Sembako', 'kaleng', 9000, 11000, 12],
+    ['Tepung Terigu', 'Sembako', 'kg', 10000, 12000, 16],
+    ['Kecap Manis Bango', 'Sembako', 'botol', 12000, 14500, 9],
+    ['Saus Sambal', 'Sembako', 'botol', 10000, 12500, 10],
+    ['Bumbu Dapur', 'Sembako', 'paket', 5000, 7000, 8],
+    ['Garam', 'Sembako', 'bungkus', 2500, 3500, 30],
+    ['Telur', 'Sembako', 'kg', 25000, 28000, 10],
+    ['Terigu Segitiga', 'Sembako', 'kg', 10500, 12500, 12],
+    ['Minyak Sania', 'Sembako', 'liter', 15500, 18000, 15],
+    ['Gula Merah', 'Sembako', 'kg', 12000, 15000, 6],
+    ['Tepung Beras', 'Sembako', 'bungkus', 4000, 5500, 14],
+    ['Royco', 'Sembako', 'sachet', 500, 800, 60],
+    ['Masako', 'Sembako', 'sachet', 500, 800, 55],
+    ['Ladaku', 'Sembako', 'sachet', 1000, 1500, 40],
+    ['Ketumbar', 'Sembako', 'bungkus', 2000, 3000, 18],
+    ['Kemiri', 'Sembako', 'ons', 4000, 6000, 10],
+    ['Bawang Merah', 'Sembako', 'kg', 28000, 32000, 5],
+    ['Bawang Putih', 'Sembako', 'kg', 25000, 30000, 4],
+    ['Cabe Merah', 'Sembako', 'kg', 30000, 36000, 3],
+    ['Santan Kara', 'Sembako', 'kotak', 3500, 4500, 20],
+    ['Saus Tiram', 'Sembako', 'botol', 9500, 12000, 7],
+    ['Cuka', 'Sembako', 'botol', 5000, 7000, 8],
+    ['Sirup Marjan', 'Sembako', 'botol', 20000, 24000, 6],
+    ['Kopi Bubuk', 'Sembako', 'bungkus', 8000, 10000, 12],
+    ['Susu Kental Manis', 'Sembako', 'kaleng', 10000, 12500, 11],
+
+    ['Unibis', 'Snack', 'bungkus', 1000, 1500, 50],
+    ['Roma Kelapa', 'Snack', 'bungkus', 6500, 8000, 18],
+    ['Chitato', 'Snack', 'bungkus', 8000, 9500, 12],
+    ['Choki Choki', 'Snack', 'bungkus', 1500, 2000, 45],
+    ['Beng-Beng', 'Snack', 'bungkus', 2000, 2500, 40],
+    ['Permen Kopiko', 'Snack', 'bungkus', 1000, 1500, 35],
+    ['Permen Mentos', 'Snack', 'bungkus', 2000, 2500, 24],
+    ['Oreo', 'Snack', 'bungkus', 7500, 9000, 14],
+    ['Tango Wafer', 'Snack', 'bungkus', 2500, 3500, 20],
+    ['Nabati Richeese', 'Snack', 'bungkus', 2000, 2500, 30],
+    ['Good Time', 'Snack', 'bungkus', 2000, 2500, 28],
+    ['Nextar', 'Snack', 'bungkus', 2500, 3500, 15],
+    ['Slai Olai', 'Snack', 'bungkus', 1500, 2000, 22],
+    ['Petato', 'Snack', 'bungkus', 3500, 4500, 12],
+    ['Qtela', 'Snack', 'bungkus', 4000, 5500, 10],
+    ['Cheetos', 'Snack', 'bungkus', 3000, 4000, 16],
+    ['Lays', 'Snack', 'bungkus', 7000, 8500, 9],
+    ['Silverqueen', 'Snack', 'batang', 9000, 11000, 10],
+    ['Cadbury', 'Snack', 'batang', 10000, 12500, 6],
+    ['Permen Sugus', 'Snack', 'bungkus', 1000, 1500, 40],
+    ['Permen Relax', 'Snack', 'bungkus', 1000, 1500, 0],
+    ['Kacang Garuda', 'Snack', 'bungkus', 2500, 3500, 18],
+    ['Kacang Dua Kelinci', 'Snack', 'bungkus', 6000, 7500, 10],
+    ['Taro', 'Snack', 'bungkus', 3000, 4000, 14],
+    ['Sukro', 'Snack', 'bungkus', 1500, 2000, 26]
+  ];
+
+  /* ================= HELPERS ================= */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtNum(n) { return new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0)); }
+  function fmt(n) { return 'Rp ' + fmtNum(n); }
+  function toNum(v) {
+    var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+  function digitsOnly(v) {
+    var d = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+    return d ? parseInt(d, 10) : 0;
+  }
+  function uid(prefix) { return (prefix || 'id') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function catStyle(cat) { return CAT_STYLE[cat] || CAT_FALLBACK; }
+  function catIcon(cat) { return CAT_ICON[cat] || '📦'; }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function localDay(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function storeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function storeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+  function show(id) { $(id).classList.remove('hidden'); }
+  function hide(id) { $(id).classList.add('hidden'); }
+
+  /* ================= DATA & STORAGE ================= */
+  function seedProducts() {
+    return RAW_PRODUCTS.map(function (r, i) {
+      return { id: 'p' + (i + 1), name: r[0], category: r[1], unit: r[2], buy: r[3], sell: r[4], stock: r[5] };
+    });
+  }
+  function loadProducts() {
+    try {
+      var raw = storeGet(STORE_KEYS.products);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          return arr.filter(function (p) { return p && p.id != null && typeof p.name === 'string'; }).map(function (p) {
+            return {
+              id: String(p.id), name: String(p.name), category: String(p.category || 'Lainnya'), unit: String(p.unit || 'pcs'),
+              buy: Math.max(0, Math.round(Number(p.buy) || 0)),
+              sell: Math.max(0, Math.round(Number(p.sell) || 0)),
+              stock: Math.max(0, Math.floor(Number(p.stock) || 0))
+            };
+          });
+        }
+      }
+    } catch (e) {}
+    return seedProducts();
+  }
+  function loadTransactions() {
+    try {
+      var raw = storeGet(STORE_KEYS.tx);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr.filter(function (t) { return t && Array.isArray(t.items); });
+      }
+    } catch (e) {}
+    return [];
+  }
+  function saveProducts() { storeSet(STORE_KEYS.products, JSON.stringify(products)); }
+  function saveTransactions() { storeSet(STORE_KEYS.tx, JSON.stringify(transactions)); }
+
+  var products = loadProducts();
+  var transactions = loadTransactions();
+  var cart = [];
+  var theme = storeGet(STORE_KEYS.theme) || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+  var ui = { tab: 'pos', search: '', cat: 'Semua', mSearch: '', mCat: 'Semua', cash: '', receipt: null, paper: '80' };
+  var confirmCb = null;
+
+  function applyTheme() {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    storeSet(STORE_KEYS.theme, theme);
+  }
+
+  /* ================= CART LOGIC ================= */
+  function syncCart() {
+    cart = cart.map(function (ci) {
+      var p = products.find(function (x) { return x.id === ci.id; });
+      if (!p || p.stock <= 0) return null;
+      return { id: ci.id, qty: Math.min(ci.qty, p.stock) };
+    }).filter(Boolean);
+  }
+  function cartDetails() {
+    var items = [];
+    cart.forEach(function (ci) {
+      var p = products.find(function (x) { return x.id === ci.id; });
+      if (!p) return;
+      var qty = Math.min(ci.qty, p.stock);
+      if (qty <= 0) return;
+      items.push({ id: p.id, name: p.name, unit: p.unit, category: p.category, buy: p.buy, sell: p.sell, stock: p.stock, qty: qty, sub: p.sell * qty });
+    });
+    var count = items.reduce(function (a, i) { return a + i.qty; }, 0);
+    var total = items.reduce(function (a, i) { return a + i.sub; }, 0);
+    var profit = items.reduce(function (a, i) { return a + (i.sell - i.buy) * i.qty; }, 0);
+    return { items: items, count: count, total: total, profit: profit };
+  }
+  function cashValue() {
+    var n = parseInt(String(ui.cash).replace(/[^0-9]/g, ''), 10);
+    return isNaN(n) ? 0 : n;
+  }
+  function badgeForStock(stock) {
+    if (stock <= 0) return { txt: 'Habis', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-300' };
+    if (stock <= 5) return { txt: 'Menipis', cls: 'bg-amber-500/15 text-amber-600 dark:text-amber-300' };
+    return { txt: 'Aman', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300' };
+  }
+
+  function addToCart(id) {
+    var p = products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    if (p.stock <= 0) { toast(p.name + ' stoknya habis.', 'error'); return; }
+    var ci = cart.find(function (c) { return c.id === id; });
+    var cur = ci ? ci.qty : 0;
+    if (cur + 1 > p.stock) { toast('Stok ' + p.name + ' tinggal ' + p.stock + ' ' + p.unit + '.', 'info'); return; }
+    if (ci) ci.qty++; else cart.push({ id: id, qty: 1 });
+    renderCatalog();
+    renderCart();
+  }
+  function changeQty(id, delta) {
+    var p = products.find(function (x) { return x.id === id; });
+    var ci = cart.find(function (c) { return c.id === id; });
+    if (!p || !ci) return;
+    var next = ci.qty + delta;
+    if (next <= 0) { cart = cart.filter(function (c) { return c.id !== id; }); }
+    else if (next > p.stock) { toast('Stok ' + p.name + ' tinggal ' + p.stock + ' ' + p.unit + '.', 'info'); return; }
+    else { ci.qty = next; }
+    renderCatalog();
+    renderCart();
+  }
+  function removeItem(id) {
+    cart = cart.filter(function (c) { return c.id !== id; });
+    renderCatalog();
+    renderCart();
+  }
+  function clearCart() {
+    if (!cart.length) return;
+    cart = [];
+    ui.cash = '';
+    renderCatalog();
+    renderCart();
+  }
+  function syncCashInputs() {
+    var cash = cashValue();
+    var formatted = cash ? fmtNum(cash) : '';
+    document.querySelectorAll('[data-cash]').forEach(function (inp) { inp.value = formatted; });
+  }
+  function applyQuick(q) {
+    if (q === 'pas') ui.cash = String(cartDetails().total);
+    else ui.cash = String(cashValue() + parseInt(q, 10));
+    syncCashInputs();
+    updateCashUI();
+  }
+
+  function handlePay() {
+    var d = cartDetails();
+    var cash = cashValue();
+    if (!d.items.length) { toast('Keranjang masih kosong.', 'error'); return; }
+    if (cash < d.total) { toast('Uang tunai belum cukup.', 'error'); return; }
+    var now = new Date();
+    var day = localDay(now);
+    var seq = transactions.filter(function (t) { return t.day === day; }).length + 1;
+    var tx = {
+      id: uid('t'),
+      no: 'AZ-' + day.replace(/-/g, '') + '-' + String(seq).padStart(3, '0'),
+      date: now.toISOString(),
+      day: day,
+      items: d.items.map(function (i) { return { id: i.id, name: i.name, unit: i.unit, price: i.sell, cost: i.buy, qty: i.qty }; }),
+      count: d.count, total: d.total, profit: d.profit, cash: cash, change: cash - d.total
+    };
+    tx.items.forEach(function (it) {
+      var p = products.find(function (x) { return x.id === it.id; });
+      if (p) p.stock = Math.max(0, p.stock - it.qty);
+    });
+    transactions.push(tx);
+    saveProducts();
+    saveTransactions();
+    cart = [];
+    ui.cash = '';
+    closeDrawer();
+    refreshAll();
+    openReceipt(tx);
+    toast('Transaksi ' + tx.no + ' berhasil disimpan.');
+  }
+
+  /* ================= TOASTS ================= */
+  function toast(message, type) {
+    var wrap = $('toast-wrap');
+    var tone = type === 'error' ? 'bg-rose-600 text-white' : type === 'info' ? 'bg-sky-600 text-white' : 'bg-emerald-600 text-white';
+    var el = document.createElement('div');
+    el.className = 'pointer-events-auto px-4 py-3 rounded-xl shadow-2xl text-sm font-semibold max-w-sm transition-all duration-300 opacity-0 translate-y-2 ' + tone;
+    el.textContent = message;
+    wrap.appendChild(el);
+    requestAnimationFrame(function () { el.classList.remove('opacity-0', 'translate-y-2'); });
+    setTimeout(function () {
+      el.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(function () { el.remove(); }, 320);
+    }, 2400);
+  }
+
+  /* ================= RENDER: KATALOG ================= */
+  function uniqueCats() {
+    var set = {};
+    products.forEach(function (p) { set[p.category] = true; });
+    var all = Object.keys(set);
+    var ordered = CATEGORIES.filter(function (c) { return set[c]; });
+    var rest = all.filter(function (c) { return CATEGORIES.indexOf(c) === -1; }).sort(function (a, b) { return a.localeCompare(b, 'id'); });
+    return ordered.concat(rest);
+  }
+
+  function renderCatalog() {
+    var cats = uniqueCats();
+    if (ui.cat !== 'Semua' && cats.indexOf(ui.cat) === -1) ui.cat = 'Semua';
+    var chipCats = ['Semua'].concat(cats);
+    $('pos-cats').innerHTML = chipCats.map(function (c) {
+      var active = ui.cat === c;
+      var n = c === 'Semua' ? products.length : products.filter(function (p) { return p.category === c; }).length;
+      return '<button type="button" data-cat="' + esc(c) + '" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ' +
+        (active ? 'bg-emerald-600 border-emerald-600 text-white shadow-md shadow-emerald-600/25' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400') + '">' +
+        '<span>' + (c === 'Semua' ? '🗂️' : catIcon(c)) + '</span><span>' + esc(c) + '</span>' +
+        '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md ' + (active ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400') + '">' + n + '</span></button>';
+    }).join('');
+
+    var q = ui.search.trim().toLowerCase();
+    var list = products.filter(function (p) {
+      if (ui.cat !== 'Semua' && p.category !== ui.cat) return false;
+      if (!q) return true;
+      return (p.name + ' ' + p.category + ' ' + p.unit).toLowerCase().indexOf(q) !== -1;
+    });
+
+    $('catalog-count').textContent = list.length === products.length
+      ? products.length + ' barang tersedia'
+      : 'Menampilkan ' + list.length + ' dari ' + products.length + ' barang';
+
+    var grid = $('catalog-grid');
+    if (!products.length) {
+      grid.innerHTML = '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">' +
+        '<div class="text-4xl mb-3">📦</div><p class="font-bold">Belum ada barang</p>' +
+        '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-4">Tambahkan barang dulu di tab Kelola Barang.</p>' +
+        '<button type="button" data-goto="manage" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-500 transition">Buka Kelola Barang</button></div>';
+      return;
+    }
+    if (!list.length) {
+      grid.innerHTML = '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">' +
+        '<div class="text-4xl mb-3">🔍</div><p class="font-bold">Barang tidak ditemukan</p>' +
+        '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-4">Coba kata kunci lain atau pilih kategori Semua.</p>' +
+        '<button type="button" data-action="reset-pos-filter" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-500 transition">Tampilkan Semua Barang</button></div>';
+      return;
+    }
+
+    var featuredIds = {};
+    if (!q && ui.cat === 'Semua') {
+      var seen = {};
+      var nFeat = 0;
+      products.forEach(function (p) {
+        if (!seen[p.category] && nFeat < 6) { seen[p.category] = true; featuredIds[p.id] = true; nFeat++; }
+      });
+    }
+
+    grid.innerHTML = list.map(function (p) {
+      var st = catStyle(p.category);
+      var qty = (cart.find(function (c) { return c.id === p.id; }) || {}).qty || 0;
+      var isFeat = !!featuredIds[p.id];
+      var stock = p.stock;
+      var b = badgeForStock(stock);
+      var cls = 'group relative flex flex-col rounded-2xl border p-3.5 sm:p-4 text-left transition-all duration-150 bg-gradient-to-br ' + st.grad + ' ' +
+        (qty > 0
+          ? 'border-emerald-400 dark:border-emerald-500 ring-2 ring-emerald-500 shadow-md shadow-emerald-500/10 '
+          : 'border-slate-200 dark:border-slate-800 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-900/5 dark:hover:shadow-black/30 hover:border-slate-300 dark:hover:border-slate-700 ') +
+        (stock <= 0 ? 'opacity-55 cursor-not-allowed ' : 'cursor-pointer ') +
+        (isFeat ? 'col-span-2 sm:col-span-2 ' : '');
+      return '<button type="button" data-add="' + esc(p.id) + '" class="' + cls + '"' + (stock <= 0 ? ' disabled' : '') + '>' +
+        (qty > 0 ? '<span class="absolute -top-2 -right-2 z-10 min-w-[28px] h-7 px-1.5 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shadow-lg shadow-emerald-500/30 ring-2 ring-white dark:ring-slate-900">' + qty + '</span>' : '') +
+        '<span class="absolute left-0 top-4 bottom-4 w-1 rounded-r-full ' + st.bar + '"></span>' +
+        '<span class="flex items-start justify-between gap-2 mb-2">' +
+          '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold ' + st.chip + '">' + catIcon(p.category) + ' ' + esc(p.category) + '</span>' +
+          '<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ' + b.cls + '">' + b.txt + '</span>' +
+        '</span>' +
+        '<span class="relative z-10 font-semibold text-sm leading-snug text-slate-900 dark:text-slate-100 ' + (isFeat ? 'sm:text-lg' : '') + '">' + esc(p.name) + '</span>' +
+        '<span class="relative z-10 mt-auto pt-3 flex items-end justify-between gap-2">' +
+          '<span class="font-mono font-bold text-emerald-600 dark:text-emerald-400 ' + (isFeat ? 'sm:text-xl text-base' : 'text-sm') + '">' + fmt(p.sell) + '</span>' +
+          '<span class="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">Stok ' + p.stock + ' ' + esc(p.unit) + '</span>' +
+        '</span>' +
+        (isFeat ? '<span class="pointer-events-none absolute right-1 bottom-1 text-5xl opacity-10">' + catIcon(p.category) + '</span>' : '') +
+      '</button>';
+    }).join('');
+  }
+
+  /* ================= RENDER: KERANJANG ================= */
+  function changeBoxHTML(cash, total) {
+    if (cash <= 0) {
+      return '<div class="rounded-xl px-3.5 py-3 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2"><span>💵</span> Masukkan nominal uang tunai yang diterima.</div>';
+    }
+    if (cash < total) {
+      return '<div class="rounded-xl px-3.5 py-3 bg-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-between gap-2 text-sm font-semibold"><span>Uang kurang</span><span class="font-mono font-bold">' + fmt(total - cash) + '</span></div>';
+    }
+    return '<div class="rounded-xl px-3.5 py-3 bg-emerald-500/10 flex items-center justify-between gap-2"><span class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Kembalian</span><span class="font-mono font-extrabold text-lg text-emerald-600 dark:text-emerald-400">' + fmt(cash - total) + '</span></div>';
+  }
+
+  function updateCashUI() {
+    var d = cartDetails();
+    var cash = cashValue();
+    document.querySelectorAll('[data-role="change-box"]').forEach(function (el) { el.innerHTML = changeBoxHTML(cash, d.total); });
+    document.querySelectorAll('[data-action="pay"]').forEach(function (btn) {
+      btn.disabled = !(d.items.length > 0 && d.total > 0 && cash >= d.total);
+    });
+  }
+
+  function cartHTML(isMobile) {
+    var d = cartDetails();
+    var header = '<div class="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-slate-100 dark:border-slate-800">' +
+      '<div class="flex items-center gap-2">' +
+        '<h2 class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><span>🧺</span> Keranjang</h2>' +
+        (d.count ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold font-mono">' + d.count + ' item</span>' : '') +
+      '</div>' +
+      '<div class="flex items-center gap-1">' +
+        (d.items.length ? '<button type="button" data-action="clear-cart" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition">Kosongkan</button>' : '') +
+        (isMobile ? '<button type="button" data-action="close-drawer" title="Tutup" class="w-8 h-8 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">✕</button>' : '') +
+      '</div>' +
+    '</div>';
+
+    if (!d.items.length) {
+      return header + '<div class="flex flex-col items-center justify-center text-center py-10 px-5">' +
+        '<div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 grid place-items-center text-3xl mb-3">🧺</div>' +
+        '<p class="font-bold text-slate-800 dark:text-slate-100">Keranjang masih kosong</p>' +
+        '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Klik produk di katalog untuk menambahkan barang ke keranjang.</p></div>';
+    }
+
+    var cash = cashValue();
+    var items = d.items.map(function (i) {
+      return '<div class="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 p-2.5">' +
+        '<div class="min-w-0 flex-1">' +
+          '<p class="text-sm font-semibold truncate text-slate-900 dark:text-slate-100">' + esc(i.name) + '</p>' +
+          '<p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">' + fmt(i.sell) + ' / ' + esc(i.unit) + '</p>' +
+        '</div>' +
+        '<div class="flex items-center gap-0.5 shrink-0">' +
+          '<button type="button" data-qty="-1" data-id="' + esc(i.id) + '" title="Kurangi" class="w-7 h-7 grid place-items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400 hover:text-emerald-600 font-bold transition">−</button>' +
+          '<span class="w-7 text-center text-sm font-bold font-mono">' + i.qty + '</span>' +
+          '<button type="button" data-qty="1" data-id="' + esc(i.id) + '" title="Tambah" class="w-7 h-7 grid place-items-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400 hover:text-emerald-600 font-bold transition">+</button>' +
+        '</div>' +
+        '<div class="w-[78px] shrink-0 text-right">' +
+          '<p class="text-sm font-bold font-mono text-slate-900 dark:text-white">' + fmt(i.sub) + '</p>' +
+          '<button type="button" data-remove="' + esc(i.id) + '" class="text-[10px] font-semibold text-rose-500 hover:underline">Hapus</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    var quickBtns = [['Pas', 'pas'], ['10rb', '10000'], ['20rb', '20000'], ['50rb', '50000'], ['100rb', '100000']].map(function (b) {
+      return '<button type="button" data-quick="' + b[1] + '" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition">' + b[0] + '</button>';
+    }).join('');
+
+    var body = '<div class="p-4">' +
+      '<div class="space-y-2 max-h-[36vh] lg:max-h-[34vh] overflow-y-auto pr-1 -mr-1">' + items + '</div>' +
+      '<div class="mt-4 space-y-1.5">' +
+        '<div class="flex justify-between items-center text-sm"><span class="text-slate-500 dark:text-slate-400">Total item</span><span class="font-semibold">' + d.count + ' barang</span></div>' +
+        '<div class="flex justify-between items-end gap-2"><span class="text-sm text-slate-500 dark:text-slate-400">Subtotal</span><span class="font-mono text-2xl font-extrabold text-slate-900 dark:text-white">' + fmt(d.total) + '</span></div>' +
+      '</div>' +
+      '<div class="mt-4">' +
+        '<label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Uang Tunai</label>' +
+        '<div class="relative mt-1.5">' +
+          '<span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">Rp</span>' +
+          '<input data-cash type="text" inputmode="numeric" autocomplete="off" value="' + (cash ? fmtNum(cash) : '') + '" placeholder="0" class="w-full pl-10 pr-3 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-lg font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition">' +
+        '</div>' +
+        '<div class="mt-2 flex flex-wrap gap-1.5">' + quickBtns + '</div>' +
+      '</div>' +
+      '<div class="mt-3" data-role="change-box"></div>' +
+      '<button type="button" data-action="pay" class="mt-3 w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-500 active:scale-[.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-emerald-600">' +
+        '<span>🖨️</span> Bayar &amp; Cetak Struk</button>' +
+    '</div>';
+    return header + body;
+  }
+
+  function renderCart() {
+    syncCart();
+    $('cart-desktop').innerHTML = cartHTML(false);
+    $('cart-mobile').innerHTML = cartHTML(true);
+    updateCashUI();
+    updateMobileBar();
+    var d = cartDetails();
+    if (!d.items.length && !$('cart-drawer').classList.contains('hidden')) closeDrawer();
+  }
+
+  function updateMobileBar() {
+    var bar = $('mobile-cart-bar');
+    var d = cartDetails();
+    var showBar = ui.tab === 'pos' && d.items.length > 0;
+    bar.classList.toggle('hidden', !showBar);
+    if (showBar) {
+      bar.querySelector('[data-role="bar-count"]').textContent = d.count + ' item';
+      bar.querySelector('[data-role="bar-total"]').textContent = fmt(d.total);
+    }
+  }
+
+  function openDrawer() { $('cart-drawer').classList.remove('hidden'); }
+  function closeDrawer() { $('cart-drawer').classList.add('hidden'); }
+
+  /* ================= RENDER: KELOLA BARANG ================= */
+  function statCard(label, value, icon, tone) {
+    return '<div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">' + label + '</p>' +
+        '<span class="w-8 h-8 rounded-xl grid place-items-center text-base shrink-0 ' + tone + '">' + icon + '</span>' +
+      '</div>' +
+      '<p class="mt-1.5 font-mono text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">' + value + '</p>' +
+    '</div>';
+  }
+
+  function renderManage() {
+    var cats = uniqueCats();
+    if (ui.mCat !== 'Semua' && cats.indexOf(ui.mCat) === -1) ui.mCat = 'Semua';
+
+    var low = products.filter(function (p) { return p.stock > 0 && p.stock <= 5; }).length;
+    var out = products.filter(function (p) { return p.stock <= 0; }).length;
+    var stockValue = products.reduce(function (a, p) { return a + p.buy * p.stock; }, 0);
+    $('manage-stats').innerHTML =
+      statCard('Total Barang', products.length + ' item', '📦', 'bg-sky-500/10') +
+      statCard('Stok Menipis', low + ' item', '⚠️', 'bg-amber-500/10') +
+      statCard('Stok Habis', out + ' item', '🚫', 'bg-rose-500/10') +
+      statCard('Nilai Stok', fmt(stockValue), '💰', 'bg-emerald-500/10');
+
+    $('manage-category').innerHTML = ['Semua'].concat(cats).map(function (c) {
+      return '<option value="' + esc(c) + '"' + (c === ui.mCat ? ' selected' : '') + '>' + esc(c) + '</option>';
+    }).join('');
+    $('category-list').innerHTML = cats.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
+
+    var q = ui.mSearch.trim().toLowerCase();
+    var list = products.filter(function (p) {
+      if (ui.mCat !== 'Semua' && p.category !== ui.mCat) return false;
+      if (!q) return true;
+      return (p.name + ' ' + p.category + ' ' + p.unit).toLowerCase().indexOf(q) !== -1;
+    });
+
+    var tbody = $('manage-tbody');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-12 text-center">' +
+        '<div class="text-4xl mb-2">📭</div>' +
+        '<p class="font-bold">Tidak ada barang yang cocok</p>' +
+        '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ubah kata kunci pencarian atau filter kategori.</p></td></tr>';
+    } else {
+      tbody.innerHTML = list.map(function (p, i) {
+        var st = catStyle(p.category);
+        var b = badgeForStock(p.stock);
+        var unit = p.sell - p.buy;
+        var profitCls = unit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400';
+        return '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">' +
+          '<td class="px-4 py-3 text-xs font-mono text-slate-400">' + (i + 1) + '</td>' +
+          '<td class="px-4 py-3">' +
+            '<div class="font-semibold text-slate-900 dark:text-slate-100">' + esc(p.name) + '</div>' +
+            '<div class="text-[11px] text-slate-500 dark:text-slate-400 md:hidden">' + esc(p.category) + ' · ' + esc(p.unit) + '</div>' +
+          '</td>' +
+          '<td class="px-4 py-3 hidden md:table-cell"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold ' + st.chip + '">' + esc(p.category) + '</span></td>' +
+          '<td class="px-4 py-3 hidden lg:table-cell text-slate-500 dark:text-slate-400">' + esc(p.unit) + '</td>' +
+          '<td class="px-4 py-3 hidden sm:table-cell text-right font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">' + fmt(p.buy) + '</td>' +
+          '<td class="px-4 py-3 text-right font-mono font-semibold text-slate-900 dark:text-white whitespace-nowrap">' + fmt(p.sell) + '</td>' +
+          '<td class="px-4 py-3 hidden lg:table-cell text-right font-mono font-semibold whitespace-nowrap ' + profitCls + '">' + (unit >= 0 ? '+' : '-') + fmt(Math.abs(unit)) + '</td>' +
+          '<td class="px-4 py-3 text-right"><span class="inline-flex min-w-[34px] justify-center px-2 py-0.5 rounded-lg text-xs font-bold font-mono ' + b.cls + '">' + p.stock + '</span></td>' +
+          '<td class="px-4 py-3">' +
+            '<div class="flex justify-end gap-1">' +
+              '<button type="button" data-edit="' + esc(p.id) + '" title="Edit barang" class="w-8 h-8 grid place-items-center rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition">' + ICON.edit + '</button>' +
+              '<button type="button" data-delete="' + esc(p.id) + '" title="Hapus barang" class="w-8 h-8 grid place-items-center rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition">' + ICON.trash + '</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+    $('manage-count').textContent = 'Menampilkan ' + list.length + ' dari ' + products.length + ' barang';
+  }
+
+  /* ================= RENDER: RIWAYAT ================= */
+  function kpiCard(label, value, icon, tone, sub) {
+    return '<div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">' + label + '</p>' +
+        '<span class="w-9 h-9 rounded-xl grid place-items-center text-lg shrink-0 ' + tone + '">' + icon + '</span>' +
+      '</div>' +
+      '<p class="mt-2 font-mono text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white truncate">' + value + '</p>' +
+      '<p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1">' + sub + '</p>' +
+    '</div>';
+  }
+
+  function renderHistory() {
+    var omzet = transactions.reduce(function (a, t) { return a + (Number(t.total) || 0); }, 0);
+    var profit = transactions.reduce(function (a, t) { return a + (Number(t.profit) || 0); }, 0);
+    var sold = transactions.reduce(function (a, t) { return a + (Number(t.count) || 0); }, 0);
+    $('history-kpi').innerHTML =
+      kpiCard('Total Omzet', fmt(omzet), '💰', 'bg-emerald-500/10', 'Semua penjualan tercatat') +
+      kpiCard('Total Untung', fmt(profit), '📈', 'bg-sky-500/10', 'Laba kotor dari penjualan') +
+      kpiCard('Total Transaksi', transactions.length + ' transaksi', '🧾', 'bg-violet-500/10', 'Struk yang berhasil dibuat') +
+      kpiCard('Barang Terjual', sold + ' item', '📦', 'bg-amber-500/10', 'Total jumlah barang keluar');
+    $('history-count').textContent = transactions.length ? transactions.length + ' transaksi' : '';
+
+    var body = $('history-body');
+    if (!transactions.length) {
+      body.innerHTML = '<div class="flex flex-col items-center justify-center text-center px-4 py-14">' +
+        '<div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 grid place-items-center text-3xl mb-3">🧾</div>' +
+        '<p class="font-bold">Belum ada transaksi</p>' +
+        '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-4">Transaksi dari kasir akan muncul di sini.</p>' +
+        '<button type="button" data-goto="pos" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-500 transition">Mulai Transaksi</button></div>';
+      return;
+    }
+    var rows = transactions.slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); }).map(function (t) {
+      var dt = new Date(t.date);
+      var when = dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' +
+        dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':');
+      var pf = Number(t.profit) || 0;
+      return '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">' +
+        '<td class="px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap">' + esc(t.no) + '</td>' +
+        '<td class="px-4 py-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">' + esc(when) + '</td>' +
+        '<td class="px-4 py-3 hidden sm:table-cell text-sm whitespace-nowrap">' + (Number(t.count) || 0) + ' barang</td>' +
+        '<td class="px-4 py-3 text-right font-mono font-bold whitespace-nowrap">' + fmt(t.total) + '</td>' +
+        '<td class="px-4 py-3 hidden md:table-cell text-right font-mono font-semibold whitespace-nowrap ' + (pf >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400') + '">' + (pf >= 0 ? '+' : '-') + fmt(Math.abs(pf)) + '</td>' +
+        '<td class="px-4 py-3 hidden lg:table-cell text-right font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">' + fmt(t.cash) + '</td>' +
+        '<td class="px-4 py-3 hidden lg:table-cell text-right font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">' + fmt(t.change) + '</td>' +
+        '<td class="px-4 py-3 text-right">' +
+          '<button type="button" data-receipt="' + esc(t.id) + '" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition whitespace-nowrap">Lihat Struk</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+    body.innerHTML = '<div class="overflow-x-auto"><table class="w-full text-left text-sm">' +
+      '<thead class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400"><tr>' +
+        '<th class="px-4 py-3 font-semibold">No. Struk</th>' +
+        '<th class="px-4 py-3 font-semibold">Waktu</th>' +
+        '<th class="px-4 py-3 font-semibold hidden sm:table-cell">Item</th>' +
+        '<th class="px-4 py-3 font-semibold text-right">Total Bayar</th>' +
+        '<th class="px-4 py-3 font-semibold text-right hidden md:table-cell">Untung</th>' +
+        '<th class="px-4 py-3 font-semibold text-right hidden lg:table-cell">Tunai</th>' +
+        '<th class="px-4 py-3 font-semibold text-right hidden lg:table-cell">Kembalian</th>' +
+        '<th class="px-4 py-3 font-semibold text-right">Aksi</th>' +
+      '</tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800">' + rows + '</tbody></table></div>';
+  }
+
+  /* ================= STRUK / RECEIPT ================= */
+  function receiptHTML(tx, paper) {
+    var dt = new Date(tx.date);
+    var dateStr = dt.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' +
+      dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':');
+    var itemRows = tx.items.map(function (it) {
+      return '<div class="rc-item">' +
+        '<div>' + esc(it.name) + '</div>' +
+        '<div class="r"><span>' + it.qty + ' x ' + fmtNum(it.price) + '</span><span>' + fmtNum(it.qty * it.price) + '</span></div>' +
+      '</div>';
+    }).join('');
+    return '<div class="rcpt rcpt-' + paper + '">' +
+      '<div class="c"><div class="brand">TOKO AZ ZAHRA</div><div class="small">Kasir &amp; Sembako Harian</div></div>' +
+      '<div class="dash"></div>' +
+      '<div class="r small"><span>No. Struk</span><span>' + esc(tx.no) + '</span></div>' +
+      '<div class="r small"><span>Tanggal</span><span>' + esc(dateStr) + '</span></div>' +
+      '<div class="dash"></div>' +
+      itemRows +
+      '<div class="dash"></div>' +
+      '<div class="r"><span>Total Item</span><span>' + (Number(tx.count) || 0) + '</span></div>' +
+      '<div class="r big bold"><span>TOTAL</span><span>' + fmt(tx.total) + '</span></div>' +
+      '<div class="r"><span>Tunai</span><span>' + fmt(tx.cash) + '</span></div>' +
+      '<div class="r"><span>Kembali</span><span>' + fmt(tx.change) + '</span></div>' +
+      '<div class="dash"></div>' +
+      '<div class="c small"><div>Terima kasih sudah berbelanja</div><div>Barang yang sudah dibeli</div><div>tidak dapat dikembalikan</div></div>' +
+      '<div class="c tiny">Struk digital &mdash; Toko Az Zahra POS</div>' +
+    '</div>';
+  }
+
+  function renderReceiptModal() {
+    if (!ui.receipt) return;
+    $('receipt-preview').innerHTML = receiptHTML(ui.receipt, ui.paper);
+    document.querySelectorAll('[data-paper]').forEach(function (btn) {
+      var active = btn.dataset.paper === ui.paper;
+      btn.className = 'flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-bold transition ' +
+        (active ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200');
+    });
+  }
+  function openReceipt(tx) {
+    ui.receipt = tx;
+    renderReceiptModal();
+    show('receipt-modal');
+  }
+  function printReceipt() {
+    if (!ui.receipt) return;
+    $('print-area').innerHTML = receiptHTML(ui.receipt, ui.paper);
+    $('page-style').textContent = '@page { size: ' + ui.paper + 'mm auto; margin: 0; }';
+    window.print();
+  }
+
+  /* ================= MODAL: PRODUK ================= */
+  function updateProfitPreview() {
+    var box = $('pf-profit');
+    var buyRaw = $('pf-buy').value;
+    var sellRaw = $('pf-sell').value;
+    if (buyRaw === '' || sellRaw === '') {
+      box.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400';
+      box.innerHTML = 'Estimasi untung per unit akan dihitung otomatis.';
+      return;
+    }
+    var diff = Math.round(toNum(sellRaw)) - Math.round(toNum(buyRaw));
+    if (diff >= 0) {
+      box.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
+      box.innerHTML = 'Estimasi untung per unit: <span class="font-mono font-bold">+' + fmt(diff) + '</span>';
+    } else {
+      box.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-300';
+      box.innerHTML = 'Harga jual di bawah harga beli. Rugi per unit: <span class="font-mono font-bold">' + fmt(Math.abs(diff)) + '</span>';
+    }
+  }
+  function openProductModal(id) {
+    var p = id ? products.find(function (x) { return x.id === id; }) : null;
+    $('product-modal-title').textContent = p ? 'Edit Barang' : 'Tambah Barang';
+    $('pf-id').value = p ? p.id : '';
+    $('pf-name').value = p ? p.name : '';
+    $('pf-category').value = p ? p.category : '';
+    $('pf-unit').value = p ? p.unit : '';
+    $('pf-buy').value = p ? p.buy : '';
+    $('pf-sell').value = p ? p.sell : '';
+    $('pf-stock').value = p ? p.stock : '';
+    updateProfitPreview();
+    show('product-modal');
+    setTimeout(function () { $('pf-name').focus(); }, 30);
+  }
+  function saveProductForm() {
+    var id = $('pf-id').value;
+    var name = $('pf-name').value.trim();
+    if (!name) { toast('Nama barang wajib diisi.', 'error'); $('pf-name').focus(); return; }
+    var category = $('pf-category').value.trim() || 'Lainnya';
+    var unit = $('pf-unit').value.trim() || 'pcs';
+    var buy = Math.max(0, Math.round(toNum($('pf-buy').value)));
+    var sell = Math.max(0, Math.round(toNum($('pf-sell').value)));
+    var stock = Math.max(0, Math.floor(toNum($('pf-stock').value)));
+    if (id) {
+      var p = products.find(function (x) { return x.id === id; });
+      if (!p) { hide('product-modal'); return; }
+      p.name = name; p.category = category; p.unit = unit; p.buy = buy; p.sell = sell; p.stock = stock;
+      saveProducts(); hide('product-modal'); refreshAll();
+      toast('Barang "' + name + '" berhasil diperbarui.');
+    } else {
+      products.push({ id: uid('p'), name: name, category: category, unit: unit, buy: buy, sell: sell, stock: stock });
+      saveProducts(); hide('product-modal'); refreshAll();
+      toast('Barang "' + name + '" berhasil ditambahkan.');
+    }
+  }
+  function askDelete(id) {
+    var p = products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    openConfirm({
+      title: 'Hapus barang?',
+      message: 'Barang <b>' + esc(p.name) + '</b> akan dihapus dari inventaris. Tindakan ini tidak dapat dibatalkan.',
+      confirmText: 'Ya, Hapus', danger: true,
+      onConfirm: function () {
+        products = products.filter(function (x) { return x.id !== id; });
+        cart = cart.filter(function (c) { return c.id !== id; });
+        saveProducts(); refreshAll();
+        toast('Barang "' + p.name + '" dihapus.');
+      }
+    });
+  }
+
+  /* ================= KONFIRMASI ================= */
+  function openConfirm(opts) {
+    confirmCb = opts.onConfirm || null;
+    $('confirm-title').textContent = opts.title;
+    $('confirm-message').innerHTML = opts.message;
+    var btn = $('confirm-btn');
+    btn.textContent = opts.confirmText || 'Ya, lanjutkan';
+    btn.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white transition active:scale-[.98] ' +
+      (opts.danger ? 'bg-rose-600 hover:bg-rose-500 shadow-lg shadow-rose-600/25' : 'bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/25');
+    show('confirm-modal');
+  }
+
+  /* ================= AKSI DATA ================= */
+  function fillSample() {
+    var count = 0;
+    products.forEach(function (p) {
+      var s = SAMPLE[p.category] || SAMPLE_DEFAULT;
+      if (p.buy <= 0 || p.sell <= 0) {
+        if (p.buy <= 0) p.buy = s.beli;
+        if (p.sell <= 0) p.sell = Math.max(s.jual, p.buy + 500);
+        if (p.stock <= 0) p.stock = s.stok;
+        count++;
+      }
+    });
+    if (!count) { toast('Semua barang sudah punya harga. Tidak ada yang perlu diisi.', 'info'); return; }
+    saveProducts(); refreshAll();
+    toast('Harga contoh diisi untuk ' + count + ' barang.');
+  }
+
+  function resetData() {
+    openConfirm({
+      title: 'Reset data barang?',
+      message: 'Semua perubahan pada data barang akan hilang dan dikembalikan ke <b>89 produk awal</b>. Riwayat transaksi tidak dihapus.',
+      confirmText: 'Reset Data', danger: true,
+      onConfirm: function () {
+        products = seedProducts();
+        cart = [];
+        ui.cash = '';
+        saveProducts(); refreshAll();
+        toast('Data barang dikembalikan ke 89 produk awal.');
+      }
+    });
+  }
+
+  function exportCSV() {
+    if (!products.length) { toast('Tidak ada barang untuk diexport.', 'error'); return; }
+    function q(v) {
+      var s = String(v == null ? '' : v);
+      return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    var lines = ['No,Nama Barang,Kategori,Satuan,Harga Beli,Harga Jual,Untung,Stok'];
+    products.forEach(function (p, i) {
+      lines.push([i + 1, q(p.name), q(p.category), q(p.unit), p.buy, p.sell, p.sell - p.buy, p.stock].join(','));
+    });
+    var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'barang-toko-az-zahra-' + localDay(new Date()).replace(/-/g, '') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast(products.length + ' barang diexport ke CSV.');
+  }
+
+  function parseCSV(text) {
+    text = text.replace(/^\uFEFF/, '');
+    var firstLine = text.split(/\r?\n/)[0] || '';
+    var delim = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+    var rows = [], row = [], cur = '', inQ = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (inQ) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { cur += '"'; i++; } else { inQ = false; }
+        } else { cur += ch; }
+      } else if (ch === '"') { inQ = true; }
+      else if (ch === delim) { row.push(cur); cur = ''; }
+      else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if (ch !== '\r') { cur += ch; }
+    }
+    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ''; }); });
+  }
+
+  function parseProductCSV(text) {
+    var rows = parseCSV(text);
+    if (!rows.length) throw new Error('File CSV kosong.');
+    var head = rows[0].map(function (c) { return c.trim().toLowerCase(); });
+    var hasHeader = head.some(function (c) { return c.indexOf('nama') !== -1 || c === 'no'; });
+    var idx = { name: 1, cat: 2, unit: 3, buy: 4, sell: 5, stock: 7 };
+    if (hasHeader) {
+      function find(keys, def) {
+        for (var i = 0; i < head.length; i++) {
+          for (var k = 0; k < keys.length; k++) { if (head[i].indexOf(keys[k]) !== -1) return i; }
+        }
+        return def;
+      }
+      idx.name = find(['nama', 'barang', 'produk'], 1);
+      idx.cat = find(['kategori'], 2);
+      idx.unit = find(['satuan'], 3);
+      idx.buy = find(['harga beli', 'beli', 'modal'], 4);
+      idx.sell = find(['harga jual', 'jual'], 5);
+      idx.stock = find(['stok', 'stock'], 7);
+    }
+    var data = hasHeader ? rows.slice(1) : rows;
+    var parsed = [];
+    data.forEach(function (r) {
+      var name = String(r[idx.name] || '').trim();
+      if (!name) return;
+      parsed.push({
+        id: uid('p'),
+        name: name,
+        category: String(r[idx.cat] || '').trim() || 'Lainnya',
+        unit: String(r[idx.unit] || '').trim() || 'pcs',
+        buy: digitsOnly(r[idx.buy]),
+        sell: digitsOnly(r[idx.sell]),
+        stock: digitsOnly(r[idx.stock])
+      });
+    });
+    return parsed;
+  }
+
+  function handleImportFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed;
+      try {
+        parsed = parseProductCSV(String(reader.result));
+      } catch (err) {
+        toast(err && err.message ? err.message : 'Gagal membaca CSV.', 'error');
+        return;
+      }
+      if (!parsed.length) { toast('File CSV tidak berisi data barang yang valid.', 'error'); return; }
+      openConfirm({
+        title: 'Import CSV?',
+        message: '<b>' + parsed.length + ' barang</b> ditemukan di file <b>' + esc(file.name) + '</b>. Data barang saat ini (' + products.length + ' barang) akan <b>diganti</b>. Riwayat transaksi tidak berubah.',
+        confirmText: 'Import & Ganti Data', danger: false,
+        onConfirm: function () {
+          products = parsed;
+          cart = [];
+          ui.cash = '';
+          saveProducts(); refreshAll();
+          toast(parsed.length + ' barang berhasil diimport.');
+        }
+      });
+    };
+    reader.onerror = function () { toast('Gagal membaca file.', 'error'); };
+    reader.readAsText(file);
+  }
+
+  /* ================= TAB & REFRESH ================= */
+  function setTab(tab) {
+    ui.tab = tab;
+    ['pos', 'manage', 'history'].forEach(function (t) {
+      $('tab-' + t).classList.toggle('hidden', t !== tab);
+    });
+    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      var active = b.dataset.tab === tab;
+      b.className = 'tab-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition ' +
+        (active ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200');
+    });
+    if (tab === 'pos') { renderCatalog(); renderCart(); }
+    if (tab === 'manage') renderManage();
+    if (tab === 'history') renderHistory();
+    updateMobileBar();
+  }
+
+  function refreshAll() {
+    renderCatalog();
+    renderCart();
+    renderManage();
+    renderHistory();
+  }
+
+  /* ================= EVENTS ================= */
+  $('theme-toggle').addEventListener('click', function () {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    applyTheme();
+  });
+
+  $('pos-search').addEventListener('input', function (e) { ui.search = e.target.value; renderCatalog(); });
+  $('manage-search').addEventListener('input', function (e) { ui.mSearch = e.target.value; renderManage(); });
+  $('manage-category').addEventListener('change', function (e) { ui.mCat = e.target.value; renderManage(); });
+
+  $('product-form').addEventListener('submit', function (e) { e.preventDefault(); saveProductForm(); });
+  ['pf-buy', 'pf-sell'].forEach(function (id) { $(id).addEventListener('input', updateProfitPreview); });
+
+  $('confirm-btn').addEventListener('click', function () {
+    hide('confirm-modal');
+    var cb = confirmCb;
+    confirmCb = null;
+    if (cb) cb();
+  });
+
+  $('csv-file').addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (file) handleImportFile(file);
+  });
+
+  ['product-modal', 'confirm-modal', 'receipt-modal'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) { if (e.target === $(id)) hide(id); });
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.matches && e.target.matches('[data-cash]')) {
+      var digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 12);
+      ui.cash = digits;
+      var formatted = digits ? fmtNum(parseInt(digits, 10)) : '';
+      if (e.target.value !== formatted) e.target.value = formatted;
+      document.querySelectorAll('[data-cash]').forEach(function (inp) { if (inp !== e.target) inp.value = formatted; });
+      updateCashUI();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      ['product-modal', 'confirm-modal', 'receipt-modal'].forEach(function (id) {
+        if (!$(id).classList.contains('hidden')) hide(id);
+      });
+      closeDrawer();
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-add],[data-qty],[data-remove],[data-action],[data-quick],[data-tab],[data-cat],[data-edit],[data-delete],[data-paper],[data-close],[data-goto],[data-receipt]') : null;
+    if (!el) return;
+    var ds = el.dataset;
+
+    if (ds.add !== undefined) { addToCart(ds.add); return; }
+    if (ds.qty !== undefined) { changeQty(ds.id, parseInt(ds.qty, 10)); return; }
+    if (ds.remove !== undefined) { removeItem(ds.remove); return; }
+    if (ds.quick !== undefined) { applyQuick(ds.quick); return; }
+    if (ds.cat !== undefined && el.hasAttribute('data-cat')) { ui.cat = ds.cat; renderCatalog(); return; }
+    if (ds.tab !== undefined) { setTab(ds.tab); return; }
+    if (ds.edit !== undefined) { openProductModal(ds.edit); return; }
+    if (ds.delete !== undefined) { askDelete(ds.delete); return; }
+    if (ds.paper !== undefined) { ui.paper = ds.paper === '58' ? '58' : '80'; renderReceiptModal(); return; }
+    if (ds.close !== undefined) { hide(ds.close); return; }
+    if (ds.goto !== undefined) { setTab(ds.goto); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (ds.receipt !== undefined) {
+      var tx = transactions.find(function (t) { return t.id === ds.receipt; });
+      if (tx) openReceipt(tx);
+      return;
+    }
+    if (ds.action !== undefined) {
+      var action = ds.action;
+      if (action === 'pay') handlePay();
+      else if (action === 'clear-cart') clearCart();
+      else if (action === 'open-drawer') openDrawer();
+      else if (action === 'close-drawer') closeDrawer();
+      else if (action === 'reset-pos-filter') {
+        ui.search = ''; ui.cat = 'Semua';
+        var si = $('pos-search'); if (si) si.value = '';
+        renderCatalog();
+      }
+      else if (action === 'add-product') openProductModal(null);
+      else if (action === 'fill-sample') fillSample();
+      else if (action === 'import-csv') $('csv-file').click();
+      else if (action === 'export-csv') exportCSV();
+      else if (action === 'reset-data') resetData();
+      else if (action === 'print') printReceipt();
+      return;
+    }
+  });
+
+  /* ================= BOOT ================= */
+  applyTheme();
+  setTab('pos');
+})();
+</script>
+</body>
+</html>
